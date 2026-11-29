@@ -1,6 +1,10 @@
 import CabinList from "@/app/_components/ScarfList";
 import { Suspense } from "react";
 
+export const metadata = {
+  title: "Šalovi",
+};
+
 export default async function Page() {
   return (
     <div>

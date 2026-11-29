@@ -1,8 +1,20 @@
 import { getScarf, getScarves } from "@/app/_lib/data-service";
 import { EyeSlashIcon, MapPinIcon, UsersIcon } from "@heroicons/react/24/solid";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+
+export async function generateMetadata({
+  params,
+}: Pick<PageProps<"/scarves/[scarfId]">, "params">): Promise<Metadata> {
+  const { scarfId } = await params;
+  const scarf = await getScarf(Number(scarfId));
+
+  if (!scarf) notFound();
+
+  return { title: `Šal ${scarf.name}` };
+}
 
 export async function generateStaticParams() {
   const scarves = await getScarves();

@@ -9,7 +9,10 @@ const roboto = Roboto({
 });
 
 export const metadata = {
-  title: "Baka Ljiljini Salovi",
+  title: {
+    template: "%s / Baka Ljiljini Salovi",
+    default: "Baka Ljiljini Salovi",
+  },
   description: "Baka Ljiljini Salovi is a website for Baka Ljiljini Salovi.",
 };
 
