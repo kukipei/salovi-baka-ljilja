@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { supabase } from "./supabase";
 import { ScarfType } from "@/app/_types/supabase";
+import { notFound } from "next/navigation";
 
 /////////////
 // GET
@@ -34,6 +35,7 @@ export async function getScarf(id: number): Promise<ScarfType | null> {
 
   if (error) {
     console.error(error);
+    notFound();
   }
 
   return data;
