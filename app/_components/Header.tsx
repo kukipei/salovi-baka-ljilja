@@ -3,7 +3,7 @@ import Logo from "@/app/_components/Logo";
 
 function Header() {
   return (
-    <header className="relative border-b border-primary-900 px-4 sm:px-8 py-3 sm:py-5">
+    <header className="relative z-20 border-b border-primary-900 px-4 sm:px-8 py-3 sm:py-5">
       <div className="flex justify-between items-center max-w-7xl mx-auto">
         <Logo />
         <Navigation />

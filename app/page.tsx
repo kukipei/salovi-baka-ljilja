@@ -10,7 +10,7 @@ export default function Home() {
         fill
         placeholder="blur"
         quality={80}
-        alt="Mountains and forests with two cabins"
+        alt="Ručno pleteni šalovi u korpi, klupko vunice i šolja čaja na drvenom stolu"
         className="object-cover object-top"
       />
 
@@ -19,7 +19,7 @@ export default function Home() {
           Baka Liljini šalovi
         </h1>
         <Link
-          href="/cabins"
+          href="/scarves"
           className="bg-accent-500 px-8 py-6 text-primary-800 text-lg font-semibold hover:bg-accent-600 transition-all"
         >
           Ručno radjeni šalovi
