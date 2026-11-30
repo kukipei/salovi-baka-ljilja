@@ -1,4 +1,4 @@
-import CabinList from "@/app/_components/ScarfList";
+import ScarfList from "@/app/_components/ScarfList";
 import { Suspense } from "react";
 
 export const metadata = {
@@ -20,7 +20,7 @@ export default async function Page() {
         ulepšati svaki dan.
       </p>
       <Suspense>
-        <CabinList />
+        <ScarfList />
       </Suspense>
     </div>
   );

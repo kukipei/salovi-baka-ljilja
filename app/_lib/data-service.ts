@@ -7,6 +7,9 @@ import { notFound } from "next/navigation";
 // GET
 
 export const getScarves = async function (): Promise<ScarfType[]> {
+  "use cache";
+  cacheLife("hours");
+
   const { data, error } = await supabase
     .from("scarves")
     .select("id, name, price, description, image")

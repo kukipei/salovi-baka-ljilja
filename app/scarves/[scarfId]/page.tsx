@@ -95,12 +95,6 @@ async function ScarfDetails({
           </ul>
         </div>
       </div>
-
-      <div>
-        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-center">
-          Reserve today. Pay on arrival.
-        </h2>
-      </div>
     </div>
   );
 }
