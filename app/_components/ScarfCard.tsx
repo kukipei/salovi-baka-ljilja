@@ -46,7 +46,7 @@ export default function ScarfCard({ scarf }: { scarf: ScarfType }) {
             href={`/scarves/${id}`}
             className="block sm:inline-block text-center sm:border-l border-primary-800 py-3 sm:py-4 px-6 hover:bg-accent-600 hover:text-primary-900 transition-colors"
           >
-            Details & reservation &rarr;
+            Details &rarr;
           </Link>
         </div>
       </div>
