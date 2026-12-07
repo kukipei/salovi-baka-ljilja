@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 /Ljiljine slike
+
+# local docs
+/_docs/
+
+.mcp.json

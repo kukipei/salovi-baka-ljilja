@@ -3,14 +3,9 @@
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/solid";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { LinksType } from "./Navigation";
 
-const links = [
-  { href: "/scarves", label: "Šalovi" },
-  { href: "/about", label: "O nama" },
-  { href: "/account", label: "Profil" },
-];
-
-export default function Navigation() {
+function NavigationMobile({ links }: { links: LinksType[] }) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Close the mobile menu with Escape
@@ -24,22 +19,7 @@ export default function Navigation() {
   }, [isOpen]);
 
   return (
-    <nav className="text-xl">
-      {/* Desktop */}
-      <ul className="hidden md:flex md:gap-10 lg:gap-16 items-center">
-        {links.map(({ href, label }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              className="hover:text-accent-400 transition-colors"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      {/* Mobile toggle */}
+    <>
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
@@ -74,6 +54,8 @@ export default function Navigation() {
           ))}
         </ul>
       )}
-    </nav>
+    </>
   );
 }
+
+export default NavigationMobile;
