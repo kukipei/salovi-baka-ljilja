@@ -1,22 +1,49 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { signInWithEmail, signUpWithEmail } from "@/app/_lib/actions";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/app/_lib/auth-client";
+import { emailAuthErrorMessage } from "@/app/_lib/auth-errors";
+
+type FormState = { error?: string } | undefined;
 
 const input =
   "w-full px-4 py-3 rounded-md border border-foreground bg-transparent";
 
 export default function EmailAuthForm() {
+  const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [state, action, pending] = useActionState(
-    mode === "login" ? signInWithEmail : signUpWithEmail,
+    async (_: FormState, formData: FormData): Promise<FormState> => {
+      const name = String(formData.get("name") ?? "").trim();
+      const email = String(formData.get("email") ?? "").trim();
+      const password = String(formData.get("password") ?? "");
+
+      // Sign-up also signs the user in (autoSignIn is on by default)
+      const { error } =
+        mode === "login"
+          ? await authClient.signIn.email({ email, password })
+          : await authClient.signUp.email({ name, email, password });
+
+      if (error) return { error: emailAuthErrorMessage(error) };
+
+      router.replace("/account");
+      router.refresh(); // re-render server components (nav avatar) with the new session
+      return undefined;
+    },
     undefined,
   );
 
   return (
     <form action={action} className="flex flex-col gap-4 w-full max-w-sm">
       {mode === "signup" && (
-        <input name="name" placeholder="Ime" required className={input} />
+        <input
+          name="name"
+          placeholder="Ime"
+          required
+          minLength={2}
+          className={input}
+        />
       )}
       <input
         name="email"

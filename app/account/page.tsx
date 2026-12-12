@@ -1,16 +1,13 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import SignOutButton from "@/app/_components/SignOutButton";
-import { auth } from "@/app/_lib/auth";
+import { requireSession } from "@/app/_lib/session";
 
 async function AccountDetails() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await requireSession();
 
   return (
     <>
-      <p>{session!.user.name}</p>
+      <p>{session.user.name}</p>
       <SignOutButton />
     </>
   );

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { auth } from "@/app/_lib/auth";
+import { getSessionCookie } from "better-auth/cookies";
 
-export async function proxy(request: NextRequest) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session) {
+// Optimistic check: only looks for the session cookie (no DB query).
+// The real check happens in pages/actions via requireSession().
+// Logged-in users are sent away from /login by the login page itself (real
+// session check): doing it here on the cookie alone loops /login <-> /account
+// when the cookie is stale.
+export function proxy(request: NextRequest) {
+  if (!getSessionCookie(request)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
@@ -15,5 +15,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account"], // Specify the routes the middleware applies to
+  matcher: ["/account/:path*"], // protected routes
 };
