@@ -8,7 +8,12 @@ import { getSessionCookie } from "better-auth/cookies";
 // when the cookie is stale.
 export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    // A bad/expired email verification link lands on /account?error=<code>;
+    // keep the code so the login page can show it.
+    const error = request.nextUrl.searchParams.get("error");
+    if (error) login.searchParams.set("error", error);
+    return NextResponse.redirect(login);
   }
 
   return NextResponse.next();

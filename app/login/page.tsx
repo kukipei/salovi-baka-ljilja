@@ -16,7 +16,7 @@ async function RedirectIfSignedIn() {
   return null;
 }
 
-// A failed Google sign-in comes back here as /login?error=<code>
+// A failed Google sign-in or a bad email verification link ends up here as /login?error=<code>
 async function GoogleError({ searchParams }: { searchParams: SearchParams }) {
   const { error } = await searchParams;
   const code = Array.isArray(error) ? error[0] : error;
