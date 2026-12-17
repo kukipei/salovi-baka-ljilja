@@ -1,5 +1,6 @@
 import Navigation from "@/app/_components/Navigation/Navigation";
 import Logo from "@/app/_components/Logo";
+import Cart from "./Cart";
 
 function Header() {
   return (
