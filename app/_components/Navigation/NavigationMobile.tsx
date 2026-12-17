@@ -1,11 +1,9 @@
 "use client";
 
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/solid";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { LinksType } from "./Navigation";
+import { ReactNode, useEffect, useState } from "react";
 
-function NavigationMobile({ links }: { links: LinksType[] }) {
+function NavigationMobile({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Close the mobile menu with Escape
@@ -40,18 +38,9 @@ function NavigationMobile({ links }: { links: LinksType[] }) {
         <ul
           id="mobile-menu"
           className="md:hidden absolute left-0 right-0 top-full z-50 flex flex-col bg-background border-b border-primary-900 shadow-lg"
+          onClick={() => setIsOpen(false)}
         >
-          {links.map(({ href, label }) => (
-            <li key={href} className="border-t border-primary-900">
-              <Link
-                href={href}
-                onClick={() => setIsOpen(false)}
-                className="block px-4 sm:px-8 py-4 hover:bg-primary-900 hover:text-accent-400 transition-colors"
-              >
-                {label}
-              </Link>
-            </li>
-          ))}
+          {children}
         </ul>
       )}
     </>

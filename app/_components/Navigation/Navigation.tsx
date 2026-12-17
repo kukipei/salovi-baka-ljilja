@@ -1,5 +1,6 @@
 import NavigationDesktop from "@/app/_components/Navigation/NavigationDesktop";
 import NavigationMobile from "@/app/_components/Navigation/NavigationMobile";
+import NavigationMobileOptions from "./NavigationMobileOptions";
 
 export type LinksType = {
   href: string;
@@ -16,7 +17,9 @@ export default function Navigation() {
   return (
     <nav className="text-xl">
       <NavigationDesktop links={links} />
-      <NavigationMobile links={links} />
+      <NavigationMobile>
+        <NavigationMobileOptions links={links} />
+      </NavigationMobile>
     </nav>
   );
 }
