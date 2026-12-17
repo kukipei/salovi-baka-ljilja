@@ -48,7 +48,7 @@ async function ScarfDetails({
   return (
     <div className="max-w-6xl mx-auto mt-4 sm:mt-8 px-4 sm:px-6 lg:px-0">
       <div className="grid grid-cols-1 lg:grid-cols-[3fr_4fr] gap-6 sm:gap-10 lg:gap-20 border border-primary-800 lg:py-3 lg:px-10 mb-12 sm:mb-16 lg:mb-24 overflow-hidden lg:overflow-visible">
-        <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[400px] lg:scale-[1.15] lg:-translate-x-3">
+        <div className="relative aspect-4/3 lg:aspect-auto lg:min-h-100 lg:scale-[1.15] lg:-translate-x-3">
           {image ? (
             <Image
               src={image}
@@ -64,7 +64,7 @@ async function ScarfDetails({
         </div>
 
         <div className="px-4 pb-6 sm:px-6 sm:pb-8 lg:p-0">
-          <h3 className="text-accent-100 font-black text-4xl sm:text-5xl lg:text-7xl mb-5 bg-primary-950 lg:translate-x-[-254px] lg:p-6 lg:pb-1 lg:w-[150%] break-words">
+          <h3 className="text-accent-100 font-black text-4xl sm:text-5xl lg:text-7xl mb-5 bg-primary-950 lg:translate-x-63.5 lg:p-6 lg:pb-1 lg:w-[150%] wrap-break-words">
             Cabin {name}
           </h3>
 
