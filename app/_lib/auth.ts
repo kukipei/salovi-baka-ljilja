@@ -1,12 +1,39 @@
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
 import { after } from "next/server";
 import { Pool } from "pg";
 import { sendVerificationEmail } from "@/app/_lib/email";
 
+// Admin plugin HTTP routes. Roles are handled only on the server (auth.api in
+// server components/actions), so these are closed to the browser.
+// disabledPaths is checked only by the /api/auth router, so auth.api still works.
+const ADMIN_HTTP_PATHS = [
+  "/admin/ban-user",
+  "/admin/create-user",
+  "/admin/get-user",
+  "/admin/has-permission",
+  "/admin/impersonate-user",
+  "/admin/list-user-sessions",
+  "/admin/list-users",
+  "/admin/remove-user",
+  "/admin/revoke-user-session",
+  "/admin/revoke-user-sessions",
+  "/admin/set-role",
+  "/admin/set-user-password",
+  "/admin/stop-impersonating",
+  "/admin/unban-user",
+  "/admin/update-user",
+];
+
+// Sign-in and sign-up run only in server actions (app/_lib/actions.ts), so
+// their HTTP routes are closed too. Google's callback and the email
+// verification link still go through /api/auth.
+const SIGN_IN_HTTP_PATHS = ["/sign-in/email", "/sign-up/email", "/sign-in/social"];
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
+  disabledPaths: [...ADMIN_HTTP_PATHS, ...SIGN_IN_HTTP_PATHS],
   database: new Pool({ connectionString: process.env.DATABASE_URL }),
   emailAndPassword: {
     enabled: true,
@@ -49,18 +76,9 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     },
   },
-  hooks: {
-    // Server-side name check for email sign-up (the form calls /api/auth directly)
-    before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-up/email") return;
-      const name = String(ctx.body?.name ?? "").trim();
-      if (name.length < 2) {
-        throw new APIError("BAD_REQUEST", {
-          code: "NAME_TOO_SHORT",
-          message: "Name must be at least 2 characters",
-        });
-      }
-    }),
-  },
-  plugins: [nextCookies()], // keep last – needed so the OAuth state cookie gets set
+  plugins: [
+    // Adds user.role ("user" | "admin"), ban fields and admin APIs (auth.api.setRole, ...)
+    admin({ defaultRole: "user", adminRoles: ["admin"] }),
+    nextCookies(), // keep last – needed so the OAuth state cookie gets set
+  ],
 });

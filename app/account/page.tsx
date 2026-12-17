@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import SignOutButton from "@/app/_components/SignOutButton";
 import { requireSession } from "@/app/_lib/session";
 
@@ -8,6 +9,11 @@ async function AccountDetails() {
   return (
     <>
       <p>{session.user.name}</p>
+      {session.user.role === "admin" && (
+        <Link href="/admin" className="hover:text-accent-400 transition-colors">
+          Admin panel
+        </Link>
+      )}
       <SignOutButton />
     </>
   );

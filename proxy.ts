@@ -20,5 +20,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account/:path*"], // protected routes
+  matcher: ["/account/:path*", "/admin/:path*"], // protected routes
 };

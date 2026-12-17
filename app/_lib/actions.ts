@@ -1,11 +1,86 @@
 "use server";
 
 import { auth } from "@/app/_lib/auth";
+import { emailAuthErrorMessage } from "@/app/_lib/auth-errors";
+import { rateLimit } from "@/app/_lib/rate-limit";
+import { requireAdmin } from "@/app/_lib/session";
+import { getIP, isAPIError } from "better-auth/api";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 
-// Email/password sign-in and sign-up are in EmailAuthForm (Better Auth client),
-// so they go through /api/auth and get Better Auth's rate limiting.
+const ROLES = ["user", "admin"] as const;
+
+// State of the email form (EmailAuthForm, via useActionState)
+export type EmailAuthState = { error?: string; sentTo?: string } | undefined;
+
+// Where the link in the verification email lands (signed in after a valid
+// link). A bad/expired link comes back as /account?error=<code>, which the
+// proxy forwards to /login?error=<code> for signed-out users.
+const VERIFY_CALLBACK = "/account";
+
+// Better Auth rate-limits only requests to /api/auth, not auth.api calls, so
+// the email actions do it here, with Better Auth's sign-in/sign-up limit:
+// 3 tries per 10 seconds per IP.
+async function isRateLimited(action: "sign-in" | "sign-up") {
+  const ip = getIP(await headers(), auth.options) ?? "unknown";
+  return !rateLimit(`${action}|${ip}`, 3, 10_000);
+}
+
+export async function signUpWithEmail(
+  _prev: EmailAuthState,
+  formData: FormData,
+): Promise<EmailAuthState> {
+  if (await isRateLimited("sign-up")) {
+    return { error: emailAuthErrorMessage("TOO_MANY_REQUESTS") };
+  }
+
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  if (name.length < 2) return { error: emailAuthErrorMessage("NAME_TOO_SHORT") };
+
+  try {
+    // Email verification is required, so sign-up doesn't sign the user in:
+    // Better Auth emails a link, which signs them in when clicked.
+    await auth.api.signUpEmail({
+      body: { name, email, password, callbackURL: VERIFY_CALLBACK },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (isAPIError(error)) return { error: emailAuthErrorMessage(error.body?.code) };
+    throw error;
+  }
+  return { sentTo: email };
+}
+
+export async function signInWithEmail(
+  _prev: EmailAuthState,
+  formData: FormData,
+): Promise<EmailAuthState> {
+  if (await isRateLimited("sign-in")) {
+    return { error: emailAuthErrorMessage("TOO_MANY_REQUESTS") };
+  }
+
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+
+  try {
+    // The session cookie is set by the nextCookies plugin. callbackURL is also
+    // the link target of the fresh verification email sent when an unverified
+    // user signs in (sendOnSignIn).
+    await auth.api.signInEmail({
+      body: { email, password, callbackURL: VERIFY_CALLBACK },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (isAPIError(error)) return { error: emailAuthErrorMessage(error.body?.code) };
+    throw error;
+  }
+  // Outside try/catch: redirect() works by throwing. The new page (and the nav
+  // avatar) render with the new session. replace: Back skips the login form.
+  redirect("/account", RedirectType.replace);
+}
 
 export async function signInWithGoogle() {
   const res = await auth.api.signInSocial({
@@ -25,4 +100,23 @@ export async function signInWithGoogle() {
 export async function signOut() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/login");
+}
+
+// Admin only: change a user's role (form on /admin).
+export async function setUserRole(formData: FormData) {
+  const session = await requireAdmin();
+
+  const userId = String(formData.get("userId") ?? "");
+  const role = String(formData.get("role") ?? "");
+  if (!userId || !ROLES.includes(role as (typeof ROLES)[number])) {
+    throw new Error("Invalid user or role");
+  }
+  // don't let an admin remove their own admin role and lock themselves out
+  if (userId === session.user.id) throw new Error("You can't change your own role");
+
+  await auth.api.setRole({
+    body: { userId, role: role as (typeof ROLES)[number] },
+    headers: await headers(),
+  });
+  revalidatePath("/admin");
 }

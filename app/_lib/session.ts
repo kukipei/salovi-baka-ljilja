@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/app/_lib/auth";
 
@@ -17,5 +17,13 @@ export const getSession = cache(async () => {
 export async function requireSession() {
   const session = await getSession();
   if (!session) redirect("/login");
+  return session;
+}
+
+// Use in admin-only pages, layouts and server actions.
+// Non-admins get a 404, so the admin area isn't revealed.
+export async function requireAdmin() {
+  const session = await requireSession();
+  if (session.user.role !== "admin") notFound();
   return session;
 }

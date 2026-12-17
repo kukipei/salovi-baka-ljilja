@@ -12,10 +12,13 @@ const emailMessages: Record<string, string> = {
     "Korisnik sa ovim email-om već postoji. Prijavite se lozinkom ili preko Google-a.",
   INVALID_EMAIL: "Unesite ispravan email.",
   PASSWORD_TOO_SHORT: "Lozinka mora imati najmanje 8 karaktera.",
-  NAME_TOO_SHORT: "Ime mora imati najmanje 2 karaktera.",
   // sign-in of an unverified user; sendOnSignIn has just emailed a new link
   EMAIL_NOT_VERIFIED:
     "Email još nije potvrđen. Poslali smo vam novi link za potvrdu – proverite inbox.",
+  // our own checks in the sign-in / sign-up actions (actions.ts)
+  NAME_TOO_SHORT: "Ime mora imati najmanje 2 karaktera.",
+  TOO_MANY_REQUESTS:
+    "Previše pokušaja. Sačekajte nekoliko sekundi i pokušajte ponovo.",
 };
 
 // Errors from the URL: Google sign-in (/login?error=<code>) and the email
@@ -29,11 +32,7 @@ const oauthMessages: Record<string, string> = {
     "Nalog sa ovim email-om već postoji. Prijavite se email-om i lozinkom.",
 };
 
-export function emailAuthErrorMessage(error: { code?: string; status?: number }) {
-  if (error.status === 429) {
-    return "Previše pokušaja. Sačekajte nekoliko sekundi i pokušajte ponovo.";
-  }
-  const code = error.code;
+export function emailAuthErrorMessage(code: string | undefined) {
   return code && Object.hasOwn(emailMessages, code) ? emailMessages[code] : GENERIC;
 }
 
