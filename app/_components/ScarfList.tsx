@@ -7,7 +7,7 @@ export default async function ScarfList() {
   if (!scarves.length) return null;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 xl:gap-14">
+    <div className="grid grid-cols-1 gap-8 lg:gap-12 xl:gap-14">
       {scarves.map((scarf) => (
         <ScarfCard scarf={scarf} key={scarf.id} />
       ))}

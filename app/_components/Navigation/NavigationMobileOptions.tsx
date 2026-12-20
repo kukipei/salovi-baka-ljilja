@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LinksType } from "./Navigation";
+import { Suspense } from "react";
 import ProfileImage from "./ProfileImage";
 import Cart from "../Cart";
-import { Suspense } from "react";
 
 function NavigationMobileOptions({ links }: { links: LinksType[] }) {
   return (
