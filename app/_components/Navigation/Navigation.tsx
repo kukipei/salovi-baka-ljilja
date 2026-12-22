@@ -1,7 +1,7 @@
 import NavigationDesktop from "@/app/_components/Navigation/NavigationDesktop";
 import NavigationMobile from "@/app/_components/Navigation/NavigationMobile";
 import ProfileImage from "./ProfileImage";
-import Cart from "../Cart";
+import Cart, { CartLink } from "../Cart";
 import { Suspense } from "react";
 
 export type LinksType = {
@@ -23,7 +23,9 @@ export default function Navigation() {
         <Suspense fallback={<span>Učitavanje...</span>}>
           <ProfileImage />
         </Suspense>
-        <Cart />
+        <Suspense fallback={<CartLink />}>
+          <Cart />
+        </Suspense>
       </NavigationMobile>
     </nav>
   );

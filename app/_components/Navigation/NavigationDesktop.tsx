@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LinksType } from "@/app/_components/Navigation/Navigation";
 import ProfileImage from "@/app/_components/Navigation/ProfileImage";
-import Cart from "@/app/_components/Cart";
+import Cart, { CartLink } from "@/app/_components/Cart";
 
 async function NavigationDesktop({ links }: { links: LinksType[] }) {
   return (
@@ -17,7 +17,11 @@ async function NavigationDesktop({ links }: { links: LinksType[] }) {
       <Suspense fallback={<li>Učitavanje...</li>}>
         <ProfileImage />
       </Suspense>
-      <Cart />
+      <li>
+        <Suspense fallback={<CartLink />}>
+          <Cart />
+        </Suspense>
+      </li>
     </ul>
   );
 }

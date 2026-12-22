@@ -2,6 +2,8 @@
 
 import { auth } from "@/app/_lib/auth";
 import { emailAuthErrorMessage } from "@/app/_lib/auth-errors";
+import { MAX_ITEMS, readCartIds, writeCartIds } from "@/app/_lib/cart";
+import { getScarves } from "@/app/_lib/data-service";
 import { rateLimit } from "@/app/_lib/rate-limit";
 import { requireAdmin } from "@/app/_lib/session";
 import { getIP, isAPIError } from "better-auth/api";
@@ -119,4 +121,42 @@ export async function setUserRole(formData: FormData) {
     headers: await headers(),
   });
   revalidatePath("/admin");
+}
+
+/////////////
+// Cart
+// No login needed: these only change the caller's own cookie, and prices are
+// always read from the database. Setting the cookie makes Next re-render the
+// current page and its layouts, so the badge and buttons update by themselves.
+
+// Ids of the scarves that exist now (cached catalog)
+async function catalogIds() {
+  const scarves = await getScarves();
+  return new Set(scarves.map((scarf) => scarf.id));
+}
+
+export async function addToCart(scarfId: number) {
+  const catalog = await catalogIds();
+  if (!catalog.has(scarfId)) throw new Error("Scarf not found");
+
+  // keep only scarves that still exist; each scarf at most once
+  const ids = (await readCartIds()).filter((id) => catalog.has(id));
+  if (!ids.includes(scarfId)) {
+    if (ids.length >= MAX_ITEMS) throw new Error("The cart is full");
+    ids.push(scarfId);
+  }
+  await writeCartIds(ids);
+}
+
+export async function removeFromCart(scarfId: number) {
+  const catalog = await catalogIds();
+  const ids = (await readCartIds()).filter(
+    (id) => id !== scarfId && catalog.has(id),
+  );
+  await writeCartIds(ids);
+}
+
+// For checkout later: empty the cart after an order is placed.
+export async function clearCart() {
+  await writeCartIds([]);
 }

@@ -1,6 +1,9 @@
 import { UsersIcon } from "@heroicons/react/24/solid";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AddToCartButtonPlaceholder } from "@/app/_components/AddToCartButton";
+import CartStatus from "@/app/_components/CartStatus";
 import { ScarfType } from "@/app/_types/supabase";
 
 export default function ScarfCard({ scarf }: { scarf: ScarfType }) {
@@ -42,10 +45,16 @@ export default function ScarfCard({ scarf }: { scarf: ScarfType }) {
           </p>
         </div>
 
-        <div className="mt-auto border-t border-primary-800 sm:text-right">
+        {/* Only the cart button reads the cart cookie; the rest stays cached */}
+        <div className="mt-auto flex flex-col sm:flex-row sm:justify-end border-t border-primary-800">
+          <div className="border-b sm:border-b-0 sm:border-l border-primary-800">
+            <Suspense fallback={<AddToCartButtonPlaceholder />}>
+              <CartStatus scarfId={id} />
+            </Suspense>
+          </div>
           <Link
             href={`/scarves/${id}`}
-            className="block sm:inline-block text-center sm:border-l border-primary-800 py-3 sm:py-4 px-6 hover:bg-accent-600 hover:text-primary-900 transition-colors"
+            className="block text-center sm:border-l border-primary-800 py-3 sm:py-4 px-6 hover:bg-accent-600 hover:text-primary-900 transition-colors"
           >
             Details &rarr;
           </Link>
