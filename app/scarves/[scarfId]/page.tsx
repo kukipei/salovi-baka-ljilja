@@ -45,7 +45,7 @@ async function ScarfDetails({
 
   if (!scarf) notFound();
 
-  const { id, name, price, image, description } = scarf;
+  const { id, name, price, image, description, is_sold } = scarf;
 
   return (
     <div className="max-w-6xl mx-auto mt-4 sm:mt-8 px-4 sm:px-6 lg:px-0">
@@ -80,9 +80,15 @@ async function ScarfDetails({
               {price} din
             </p>
             <div className="border-t sm:border-t-0 sm:border-l border-primary-800">
-              <Suspense fallback={<AddToCartButtonPlaceholder />}>
-                <CartStatus scarfId={id} />
-              </Suspense>
+              {is_sold ? (
+                <p className="py-3 sm:py-4 px-6 text-center text-primary-300">
+                  Prodato
+                </p>
+              ) : (
+                <Suspense fallback={<AddToCartButtonPlaceholder />}>
+                  <CartStatus scarfId={id} />
+                </Suspense>
+              )}
             </div>
           </div>
 

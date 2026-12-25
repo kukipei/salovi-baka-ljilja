@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { after } from "next/server";
-import { Pool } from "pg";
+import { pool } from "@/app/_lib/db";
 import { sendVerificationEmail } from "@/app/_lib/email";
 
 // Admin plugin HTTP routes. Roles are handled only on the server (auth.api in
@@ -34,7 +34,7 @@ const SIGN_IN_HTTP_PATHS = ["/sign-in/email", "/sign-up/email", "/sign-in/social
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   disabledPaths: [...ADMIN_HTTP_PATHS, ...SIGN_IN_HTTP_PATHS],
-  database: new Pool({ connectionString: process.env.DATABASE_URL }),
+  database: pool,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
