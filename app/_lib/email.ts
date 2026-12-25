@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { Resend } from "resend";
+import type { NewOrder, PlacedOrder } from "@/app/_lib/orders";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -18,7 +19,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Resend doesn't throw on failure – it returns { error }. Retry only what can
 // succeed later (network error, 429, 5xx), then throw so the caller (Better
-// Auth's background task) logs it.
+// Auth's background task, or after() in checkout) logs it.
 export async function sendEmail({ idempotencyKey, ...email }: Email) {
   for (let attempt = 1; ; attempt++) {
     const { data, error } = await resend.emails.send(
@@ -78,6 +79,44 @@ export function sendVerificationEmail(
         </p>
         <p style="font-size:13px;color:#666">
           Link važi 1 sat. Ako niste napravili nalog, zanemarite ovaj email.
+        </p>
+      </div>`,
+  });
+}
+
+type OrderEmail = PlacedOrder & Omit<NewOrder, "scarfIds" | "userId">;
+
+// Tells the shop (ORDER_EMAIL_TO) about a new order. The customer's details are
+// free text, so they are escaped in the html and kept out of the subject.
+export function sendOrderEmail(order: OrderEmail) {
+  const title = `Nova porudžbina #${order.id}`;
+  const customer = `${order.name} ${order.surname}`;
+  const city = `${order.postalCode} ${order.city}`;
+  const scarves = order.items.map(
+    ({ id, name, price }) =>
+      `Šal ${name ?? "bez imena"} (#${id}): ${price} din.`,
+  );
+
+  return sendEmail({
+    to: process.env.ORDER_EMAIL_TO as string,
+    idempotencyKey: `new-order/${order.id}`,
+    subject: `${title} – ${order.total} din.`,
+    text: `${title}\n\n${customer}\n${order.address}\n${city}\nTelefon: ${order.phone}\n\n${scarves.join("\n")}\n\nUkupno: ${order.total} din.\nPlaćanje pouzećem`,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:auto;line-height:1.5">
+        <h1 style="font-size:20px">${title}</h1>
+        <p>
+          <strong>${escapeHtml(customer)}</strong><br>
+          ${escapeHtml(order.address)}<br>
+          ${escapeHtml(city)}<br>
+          Telefon: ${escapeHtml(order.phone)}
+        </p>
+        <ul style="padding-left:20px">
+          ${scarves.map((scarf) => `<li>${escapeHtml(scarf)}</li>`).join("")}
+        </ul>
+        <p>
+          <strong>Ukupno: ${order.total} din.</strong><br>
+          Plaćanje pouzećem
         </p>
       </div>`,
   });
