@@ -4,13 +4,15 @@ import { auth } from "@/app/_lib/auth";
 import { emailAuthErrorMessage } from "@/app/_lib/auth-errors";
 import { getCart, MAX_ITEMS, readCartIds, writeCartIds } from "@/app/_lib/cart";
 import { getScarves, getScarvesByCartIds } from "@/app/_lib/data-service";
-import { placeOrder } from "@/app/_lib/orders";
+import { sendOrderEmail } from "@/app/_lib/email";
+import { placeOrder, type PlacedOrder } from "@/app/_lib/orders";
 import { rateLimit } from "@/app/_lib/rate-limit";
 import { getSession, requireAdmin } from "@/app/_lib/session";
 import { getIP, isAPIError } from "better-auth/api";
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
+import { after } from "next/server";
 
 const ROLES = ["user", "admin"] as const;
 
@@ -237,9 +239,9 @@ export async function checkout(
 
   const session = await getSession(); // guests can order too
 
-  let placed: boolean;
+  let order: PlacedOrder | null;
   try {
-    placed = await placeOrder({
+    order = await placeOrder({
       ...values,
       scarfIds: ids,
       userId: session?.user.id,
@@ -256,13 +258,17 @@ export async function checkout(
   updateTag("scarves");
 
   // someone else bought one of the scarves after the check above
-  if (!placed) {
+  if (!order) {
     return {
       message: "Neki od šalova u korpi više nije dostupan.",
       errors: {},
       values,
     };
   }
+
+  // Runs after the response: the customer doesn't wait for the email, and the
+  // order stands even if sending fails (Next logs the error).
+  after(() => sendOrderEmail({ ...values, ...order }));
 
   await clearCart();
   redirect("/checkout/success");

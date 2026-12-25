@@ -2,7 +2,7 @@ import "server-only";
 
 import { pool } from "@/app/_lib/db";
 
-type NewOrder = {
+export type NewOrder = {
   scarfIds: number[]; // no duplicates
   name: string;
   surname: string;
@@ -15,9 +15,11 @@ type NewOrder = {
 
 type ScarfRow = { id: string; name: string | null; price: number };
 
+export type PlacedOrder = { id: string; items: ScarfRow[]; total: number };
+
 // Saves an order and marks its scarves as sold in one transaction: all or
-// nothing. Returns false, and changes nothing, if any scarf is sold or missing.
-export async function placeOrder(order: NewOrder): Promise<boolean> {
+// nothing. Returns null, and changes nothing, if any scarf is sold or missing.
+export async function placeOrder(order: NewOrder): Promise<PlacedOrder | null> {
   const client = await pool.connect();
   let failure: Error | undefined;
 
@@ -41,7 +43,7 @@ export async function placeOrder(order: NewOrder): Promise<boolean> {
 
     if (!scarves.length || scarves.length !== order.scarfIds.length) {
       await client.query("ROLLBACK");
-      return false;
+      return null;
     }
 
     const total = scarves.reduce((sum, scarf) => sum + scarf.price, 0);
@@ -75,7 +77,7 @@ export async function placeOrder(order: NewOrder): Promise<boolean> {
     );
 
     await client.query("COMMIT");
-    return true;
+    return { id: rows[0].id, items: scarves, total };
   } catch (error) {
     failure = error instanceof Error ? error : new Error(String(error));
     throw failure;
