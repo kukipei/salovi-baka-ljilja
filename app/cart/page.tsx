@@ -66,7 +66,9 @@ async function CartContents() {
             <p className="text-lg sm:text-xl font-[350] whitespace-nowrap">
               {price} din
             </p>
-            <RemoveFromCartButton removeAction={removeFromCart.bind(null, id)} />
+            <RemoveFromCartButton
+              removeAction={removeFromCart.bind(null, id)}
+            />
           </li>
         ))}
       </ul>
@@ -75,14 +77,7 @@ async function CartContents() {
         <p className="text-2xl sm:text-3xl">
           Ukupno: <span className="font-semibold">{total} din</span>
         </p>
-        {/* Enable once checkout exists */}
-        <button
-          type="button"
-          disabled
-          className="bg-accent-500 px-8 py-4 text-primary-800 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Nastavi na poručivanje
-        </button>
+        <Link href="/checkout">Nastavi na poručivanje</Link>
       </div>
     </>
   );

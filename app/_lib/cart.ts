@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { getScarves } from "@/app/_lib/data-service";
-import type { ScarfType } from "@/app/_types/supabase";
+import type { ScarfType } from "@/app/_types/scarf";
 
 // The cart is a list of scarf ids in an httpOnly cookie. Each scarf is one of
 // a kind, so there are no quantities. The cookie can be edited by the user,

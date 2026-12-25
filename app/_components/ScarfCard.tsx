@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AddToCartButtonPlaceholder } from "@/app/_components/AddToCartButton";
 import CartStatus from "@/app/_components/CartStatus";
-import { ScarfType } from "@/app/_types/supabase";
+import { ScarfType } from "@/app/_types/scarf";
 
 export default function ScarfCard({ scarf }: { scarf: ScarfType }) {
   const { id, name, price, description, image } = scarf;

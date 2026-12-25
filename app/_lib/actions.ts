@@ -2,12 +2,13 @@
 
 import { auth } from "@/app/_lib/auth";
 import { emailAuthErrorMessage } from "@/app/_lib/auth-errors";
-import { MAX_ITEMS, readCartIds, writeCartIds } from "@/app/_lib/cart";
-import { getScarves } from "@/app/_lib/data-service";
+import { getCart, MAX_ITEMS, readCartIds, writeCartIds } from "@/app/_lib/cart";
+import { getScarves, getScarvesByCartIds } from "@/app/_lib/data-service";
+import { placeOrder } from "@/app/_lib/orders";
 import { rateLimit } from "@/app/_lib/rate-limit";
-import { requireAdmin } from "@/app/_lib/session";
+import { getSession, requireAdmin } from "@/app/_lib/session";
 import { getIP, isAPIError } from "better-auth/api";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 
@@ -24,7 +25,7 @@ const VERIFY_CALLBACK = "/account";
 // Better Auth rate-limits only requests to /api/auth, not auth.api calls, so
 // the email actions do it here, with Better Auth's sign-in/sign-up limit:
 // 3 tries per 10 seconds per IP.
-async function isRateLimited(action: "sign-in" | "sign-up") {
+async function isRateLimited(action: "sign-in" | "sign-up" | "order") {
   const ip = getIP(await headers(), auth.options) ?? "unknown";
   return !rateLimit(`${action}|${ip}`, 3, 10_000);
 }
@@ -40,7 +41,8 @@ export async function signUpWithEmail(
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (name.length < 2) return { error: emailAuthErrorMessage("NAME_TOO_SHORT") };
+  if (name.length < 2)
+    return { error: emailAuthErrorMessage("NAME_TOO_SHORT") };
 
   try {
     // Email verification is required, so sign-up doesn't sign the user in:
@@ -50,7 +52,8 @@ export async function signUpWithEmail(
       headers: await headers(),
     });
   } catch (error) {
-    if (isAPIError(error)) return { error: emailAuthErrorMessage(error.body?.code) };
+    if (isAPIError(error))
+      return { error: emailAuthErrorMessage(error.body?.code) };
     throw error;
   }
   return { sentTo: email };
@@ -76,7 +79,8 @@ export async function signInWithEmail(
       headers: await headers(),
     });
   } catch (error) {
-    if (isAPIError(error)) return { error: emailAuthErrorMessage(error.body?.code) };
+    if (isAPIError(error))
+      return { error: emailAuthErrorMessage(error.body?.code) };
     throw error;
   }
   // Outside try/catch: redirect() works by throwing. The new page (and the nav
@@ -114,7 +118,8 @@ export async function setUserRole(formData: FormData) {
     throw new Error("Invalid user or role");
   }
   // don't let an admin remove their own admin role and lock themselves out
-  if (userId === session.user.id) throw new Error("You can't change your own role");
+  if (userId === session.user.id)
+    throw new Error("You can't change your own role");
 
   await auth.api.setRole({
     body: { userId, role: role as (typeof ROLES)[number] },
@@ -136,10 +141,13 @@ async function catalogIds() {
 }
 
 export async function addToCart(scarfId: number) {
-  const catalog = await catalogIds();
-  if (!catalog.has(scarfId)) throw new Error("Scarf not found");
+  const scarves = await getScarves();
+  const scarf = scarves.find((scarf) => scarf.id === scarfId);
+  if (!scarf) throw new Error("Scarf not found");
+  if (scarf.is_sold) throw new Error("Scarf is sold");
 
   // keep only scarves that still exist; each scarf at most once
+  const catalog = await catalogIds();
   const ids = (await readCartIds()).filter((id) => catalog.has(id));
   if (!ids.includes(scarfId)) {
     if (ids.length >= MAX_ITEMS) throw new Error("The cart is full");
@@ -156,7 +164,106 @@ export async function removeFromCart(scarfId: number) {
   await writeCartIds(ids);
 }
 
-// For checkout later: empty the cart after an order is placed.
+// Empty the cart after an order is placed.
 export async function clearCart() {
   await writeCartIds([]);
+}
+
+// checkout
+type CheckoutField =
+  | "name"
+  | "surname"
+  | "address"
+  | "city"
+  | "phone"
+  | "postalCode";
+
+export type CheckoutState =
+  | {
+      message?: string; // error for the whole form
+      errors: Partial<Record<CheckoutField, string>>;
+      values: Record<CheckoutField, string>;
+    }
+  | undefined;
+
+export async function checkout(
+  _prev: CheckoutState,
+  formData: FormData,
+): Promise<CheckoutState> {
+  const get = (field: CheckoutField) =>
+    String(formData.get(field) ?? "").trim();
+
+  const values = {
+    name: get("name"),
+    surname: get("surname"),
+    address: get("address"),
+    city: get("city"),
+    postalCode: get("postalCode"),
+    phone: get("phone"),
+  };
+
+  if (await isRateLimited("order")) {
+    return {
+      message: emailAuthErrorMessage("TOO_MANY_REQUESTS"),
+      errors: {},
+      values,
+    };
+  }
+
+  const errors: Partial<Record<CheckoutField, string>> = {};
+  if (!values.name) errors.name = "Unesite ime";
+  if (!values.surname) errors.surname = "Unesite prezime";
+  if (!values.address) errors.address = "Unesite adresu";
+  if (!values.city) errors.city = "Unesite grad";
+  if (!values.postalCode) errors.postalCode = "Unesite poštanski broj";
+  if (!values.phone) errors.phone = "Unesite broj telefona";
+
+  if (Object.keys(errors).length > 0) return { errors, values };
+
+  const { items } = await getCart();
+  if (!items.length) {
+    return { message: "Vaša korpa je prazna", errors: {}, values };
+  }
+
+  const ids = items.map((item) => item.id);
+  const availableIds = new Set(await getScarvesByCartIds(ids));
+  const soldItems = items.filter((item) => !availableIds.has(item.id));
+
+  if (soldItems.length > 0) {
+    updateTag("scarves"); // the cached scarves are out of date
+    const names = soldItems.map((item) => item.name).join(", ");
+    return { message: `Nije više dostupno: ${names}`, errors: {}, values };
+  }
+
+  const session = await getSession(); // guests can order too
+
+  let placed: boolean;
+  try {
+    placed = await placeOrder({
+      ...values,
+      scarfIds: ids,
+      userId: session?.user.id,
+    });
+  } catch (error) {
+    console.error(error);
+    return {
+      message: "Porudžbina nije sačuvana. Pokušajte ponovo.",
+      errors: {},
+      values,
+    };
+  }
+
+  updateTag("scarves");
+
+  // someone else bought one of the scarves after the check above
+  if (!placed) {
+    return {
+      message: "Neki od šalova u korpi više nije dostupan.",
+      errors: {},
+      values,
+    };
+  }
+
+  await clearCart();
+  redirect("/checkout/success");
 }

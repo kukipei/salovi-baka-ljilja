@@ -2,7 +2,7 @@ import ScarfCard from "@/app/_components/ScarfCard";
 import { getScarves } from "@/app/_lib/data-service";
 
 export default async function ScarfList() {
-  const scarves = await getScarves();
+  const scarves = (await getScarves()).filter((scarf) => !scarf.is_sold);
 
   if (!scarves.length) return null;
 
