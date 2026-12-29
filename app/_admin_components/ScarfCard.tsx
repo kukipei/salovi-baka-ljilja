@@ -2,6 +2,7 @@ import { UsersIcon } from "@heroicons/react/24/solid";
 import Image from "next/image";
 import Link from "next/link";
 import { ScarfType } from "@/app/_types/scarf";
+import DeleteButton from "@/app/_admin_components/DeleteButton";
 
 export default function ScarfCard({ scarf }: { scarf: ScarfType }) {
   const { id, name, price, description, image } = scarf;
@@ -42,8 +43,10 @@ export default function ScarfCard({ scarf }: { scarf: ScarfType }) {
           </p>
         </div>
 
-        {/* Only the cart button reads the cart cookie; the rest stays cached */}
         <div className="mt-auto flex flex-col sm:flex-row sm:justify-end border-t border-primary-800">
+          <DeleteButton id={id} name={name!}>
+            Obriši
+          </DeleteButton>
           <Link
             href={`/admin/scarves/${id}`}
             className="block text-center sm:border-l border-primary-800 py-3 sm:py-4 px-6 hover:bg-accent-600 hover:text-primary-900 transition-colors"

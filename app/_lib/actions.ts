@@ -3,7 +3,11 @@
 import { auth } from "@/app/_lib/auth";
 import { emailAuthErrorMessage } from "@/app/_lib/auth-errors";
 import { getCart, MAX_ITEMS, readCartIds, writeCartIds } from "@/app/_lib/cart";
-import { getScarves, getScarvesByCartIds } from "@/app/_lib/data-service";
+import {
+  getScarf,
+  getScarves,
+  getScarvesByCartIds,
+} from "@/app/_lib/data-service";
 import { sendOrderEmail } from "@/app/_lib/email";
 import { placeOrder, type PlacedOrder } from "@/app/_lib/orders";
 import { rateLimit } from "@/app/_lib/rate-limit";
@@ -384,4 +388,25 @@ export async function updateScarf(formData: FormData): Promise<ScarfFormState> {
 
   updateTag("scarves");
   redirect("/admin/scarves");
+}
+
+export async function deleteScarf(formData: FormData): Promise<ScarfFormState> {
+  await requireAdmin();
+
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid scarf id");
+
+  const { data, error } = await supabase
+    .from("scarves")
+    .delete()
+    .eq("id", id)
+    .select("image");
+
+  if (error) {
+    return { message: "Šal nije obrisan. Pokušajte ponovo." };
+  }
+
+  after(() => deleteUnusedScarfImage(data[0]?.image));
+
+  updateTag("scarves");
 }
