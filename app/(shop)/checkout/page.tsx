@@ -2,7 +2,7 @@ import { getCart } from "@/app/_lib/cart";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import OrderForm from "../_components/OrderForm";
+import OrderForm from "@/app/_components/OrderForm";
 
 async function Page() {
   return (

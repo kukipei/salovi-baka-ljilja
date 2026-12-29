@@ -57,7 +57,9 @@ async function UserList() {
 
 export default function Page() {
   return (
-    <div className="flex flex-col items-center gap-8">
+    // safe: a table wider than the screen starts at the left edge and scrolls,
+    // instead of being cut off on both sides
+    <div className="flex flex-col items-center-safe gap-8">
       <h1>Admin</h1>
       <Suspense fallback={<p>Učitavanje...</p>}>
         <UserList />

@@ -7,12 +7,17 @@ import { getScarves, getScarvesByCartIds } from "@/app/_lib/data-service";
 import { sendOrderEmail } from "@/app/_lib/email";
 import { placeOrder, type PlacedOrder } from "@/app/_lib/orders";
 import { rateLimit } from "@/app/_lib/rate-limit";
+import {
+  deleteUnusedScarfImage,
+  uploadScarfImage,
+} from "@/app/_lib/scarf-images";
 import { getSession, requireAdmin } from "@/app/_lib/session";
 import { getIP, isAPIError } from "better-auth/api";
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
+import { supabase } from "./supabase";
 
 const ROLES = ["user", "admin"] as const;
 
@@ -272,4 +277,111 @@ export async function checkout(
 
   await clearCart();
   redirect("/checkout/success");
+}
+
+/////////////
+// Scarves (admin only)
+
+type ScarfField = "name" | "price" | "description" | "image";
+
+// State of the scarf form (ScarfForm, via useActionState)
+export type ScarfFormState =
+  | {
+      message?: string; // error for the whole form
+      errors?: Partial<Record<ScarfField, string>>;
+    }
+  | undefined;
+
+// Shared by createScarf and updateScarf
+function readScarfForm(formData: FormData) {
+  const get = (field: ScarfField) => String(formData.get(field) ?? "").trim();
+
+  const price = get("price");
+  const data = {
+    name: get("name"),
+    price: Number(price),
+    description: get("description"),
+    is_sold: formData.has("is_sold"),
+  };
+
+  // When no photo is chosen, the browser sends an empty file
+  const file = formData.get("image");
+  const image = file instanceof File && file.size > 0 ? file : null;
+
+  const errors: Partial<Record<ScarfField, string>> = {};
+  if (!data.name) errors.name = "Unesite ime";
+  // digits only: Number("1.500") would be saved as 1.5
+  if (!/^\d+$/.test(price))
+    errors.price = "Unesite cenu kao ceo broj, npr. 1500";
+  if (!data.description) errors.description = "Unesite opis";
+  // the form always sends a JPEG (see shrinkImage)
+  if (image && image.type !== "image/jpeg")
+    errors.image = "Izaberite JPG, PNG ili WebP sliku";
+
+  return { data, image, errors };
+}
+
+export async function createScarf(formData: FormData): Promise<ScarfFormState> {
+  await requireAdmin();
+
+  const { data, image, errors } = readScarfForm(formData);
+  if (!image) errors.image = "Izaberite sliku";
+  if (!image || Object.keys(errors).length > 0) return { errors };
+
+  let imageUrl: string | undefined;
+
+  try {
+    imageUrl = await uploadScarfImage(image);
+    await supabase
+      .from("scarves")
+      .insert({ ...data, image: imageUrl })
+      .throwOnError();
+  } catch (error) {
+    console.error(error);
+    after(() => deleteUnusedScarfImage(imageUrl));
+    return { message: "Šal nije sačuvan. Pokušajte ponovo." };
+  }
+
+  updateTag("scarves");
+  redirect("/admin/scarves");
+}
+
+export async function updateScarf(formData: FormData): Promise<ScarfFormState> {
+  await requireAdmin();
+
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid scarf id");
+
+  const { data, image, errors } = readScarfForm(formData);
+  if (Object.keys(errors).length > 0) return { errors };
+
+  let imageUrl: string | undefined; // undefined = keep the current photo
+  let oldImageUrl: string | null;
+
+  try {
+    const { data: old } = await supabase
+      .from("scarves")
+      .select("image")
+      .eq("id", id)
+      .single()
+      .throwOnError();
+    oldImageUrl = old.image;
+
+    if (image) imageUrl = await uploadScarfImage(image);
+    await supabase
+      .from("scarves")
+      .update({ ...data, image: imageUrl })
+      .eq("id", id)
+      .throwOnError();
+  } catch (error) {
+    console.error(error);
+    after(() => deleteUnusedScarfImage(imageUrl));
+    return { message: "Izmene nisu sačuvane. Pokušajte ponovo." };
+  }
+
+  // The replaced photo isn't needed any more
+  if (imageUrl) after(() => deleteUnusedScarfImage(oldImageUrl));
+
+  updateTag("scarves");
+  redirect("/admin/scarves");
 }
